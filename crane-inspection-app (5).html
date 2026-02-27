@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แบบตรวจสอบความปลอดภัย สภาพรอก/เครน</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ===== DESIGN TOKENS ===== */
+  :root {
+    --bg:        #F4F6FA;
+    --surface:   #FFFFFF;
+    --surface2:  #F8F9FC;
+    --border:    #E4E8F0;
+    --border2:   #D0D7E6;
+    --accent:    #1B6FE8;
+    --accent-dk: #1458C4;
+    --accent-lt: #EBF2FF;
+    --ok:        #16A36A;
+    --ok-lt:     #E8F7F1;
+    --ok-dk:     #0E7A50;
+    --danger:    #DC3545;
+    --danger-lt: #FEF0F1;
+    --danger-dk: #B22233;
+    --warn:      #F5980A;
+    --warn-lt:   #FFF8EC;
+    --text:      #1A2340;
+    --text-sub:  #5A6785;
+    --text-muted:#94A0BB;
+    --shadow-sm: 0 1px 4px rgba(30,50,100,0.07);
+    --shadow-md: 0 4px 16px rgba(30,50,100,0.10);
+    --shadow-lg: 0 12px 40px rgba(30,50,100,0.14);
+    --radius:    12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+  }
+
+  /* ===== RESET ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 clamp(16px, 4vw, 36px);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    box-shadow: var(--shadow-sm);
+  }
+  .logo {
+    width: 40px; height: 40px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dk));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 800; font-size: 13px;
+    color: #fff;
+    letter-spacing: -0.5px;
+    box-shadow: 0 2px 8px rgba(27,111,232,0.35);
+  }
+  .header-title { flex: 1; min-width: 0; }
+  .header-title h1 {
+    font-size: clamp(13px, 2.5vw, 17px);
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-title p {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-top: 1px;
+  }
+  .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid transparent;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(27,111,232,0.25);
+  }
+  .btn-primary:hover { background: var(--accent-dk); border-color: var(--accent-dk); box-shadow: 0 4px 14px rgba(27,111,232,0.35); transform: translateY(-1px); }
+  .btn-outline {
+    background: var(--surface);
+    color: var(--text-sub);
+    border-color: var(--border2);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+  .btn-email {
+    background: #fff;
+    color: #0A66C2;
+    border-color: #C0D8F0;
+  }
+  .btn-email:hover { background: #EBF4FF; border-color: #0A66C2; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(10,102,194,0.18); }
+  .btn-save {
+    background: linear-gradient(135deg, var(--ok), var(--ok-dk));
+    color: #fff;
+    border-color: var(--ok);
+    box-shadow: 0 2px 8px rgba(22,163,106,0.25);
+    font-size: 14px;
+    padding: 11px 24px;
+  }
+  .btn-save:hover { box-shadow: 0 4px 16px rgba(22,163,106,0.38); transform: translateY(-1px); }
+
+  /* ===== META SECTION ===== */
+  .meta-section {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: clamp(14px, 2.5vw, 20px) clamp(16px, 4vw, 36px);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .field-group label {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 6px;
+  }
+  .field-group input, .field-group select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    transition: all 0.18s;
+    box-shadow: var(--shadow-sm);
+  }
+  .field-group input:focus, .field-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(27,111,232,0.12);
+  }
+  .field-group input::placeholder { color: var(--text-muted); }
+
+  /* ===== MAIN LAYOUT ===== */
+  .main {
+    padding: clamp(14px, 3vw, 28px) clamp(12px, 4vw, 32px);
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  /* ===== SECTION LABEL ===== */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ===== CALENDAR ===== */
+  .calendar-section {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .calendar-header {
+    padding: 12px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .calendar-header .cal-icon { font-size: 18px; }
+  .calendar-header .cal-title { font-weight: 700; font-size: 14px; color: var(--text); }
+  .month-nav { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .month-nav button {
+    width: 30px; height: 30px;
+    background: var(--surface);
+    border: 1.5px solid var(--border2);
+    border-radius: var(--radius-xs);
+    color: var(--text-sub);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .month-nav button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+  .month-label { font-size: 13px; font-weight: 700; min-width: 110px; text-align: center; color: var(--text); }
+  .calendar-body { padding: 14px 18px; overflow-x: auto; }
+  .day-selector { display: flex; gap: 5px; flex-wrap: wrap; }
+  .day-btn {
+    width: 38px; height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    color: var(--text-sub);
+    font-size: 13px;
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .day-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-lt); }
+  .day-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(27,111,232,0.3);
+  }
+  .day-btn.inspected-ok { background: var(--ok-lt); border-color: var(--ok); color: var(--ok-dk); }
+  .day-btn.inspected-bad { background: var(--danger-lt); border-color: var(--danger); color: var(--danger-dk); }
+
+  /* ===== SUMMARY CARDS ===== */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.15s, box-shadow 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .summary-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+  }
+  .summary-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .summary-card .val { font-size: 30px; font-weight: 800; font-family: 'IBM Plex Mono', monospace; line-height: 1; }
+  .summary-card .lbl { font-size: 12px; color: var(--text-muted); margin-top: 5px; font-weight: 500; }
+  .summary-card.total::before { background: var(--accent); }
+  .summary-card.total .val { color: var(--accent); }
+  .summary-card.ok::before { background: var(--ok); }
+  .summary-card.ok .val { color: var(--ok); }
+  .summary-card.bad::before { background: var(--danger); }
+  .summary-card.bad .val { color: var(--danger); }
+  .summary-card.pending::before { background: var(--text-muted); }
+  .summary-card.pending .val { color: var(--text-muted); }
+
+  /* ===== ALERT BANNER ===== */
+  .alert-banner {
+    background: var(--danger-lt);
+    border: 1.5px solid rgba(220,53,69,0.35);
+    border-left: 4px solid var(--danger);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    display: none;
+    align-items: flex-start;
+    gap: 12px;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
+  .alert-banner.show { display: flex; }
+  .alert-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+  .alert-text strong { color: var(--danger); display: block; margin-bottom: 6px; font-weight: 700; font-size: 14px; }
+  .alert-text ul { margin-left: 18px; color: var(--danger-dk); }
+  .alert-text ul li { margin-bottom: 3px; font-size: 13px; }
+
+  /* ===== CHECK SECTION CARDS ===== */
+  .section-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .section-card.has-abnormal {
+    border-color: rgba(220,53,69,0.4);
+    box-shadow: 0 2px 12px rgba(220,53,69,0.1);
+  }
+  .section-header {
+    padding: 13px 18px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .section-header:hover { background: #F0F3FA; }
+  .section-num {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dk));
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 12px; flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(27,111,232,0.3);
+  }
+  .section-card.has-abnormal .section-num {
+    background: linear-gradient(135deg, var(--danger), var(--danger-dk));
+    box-shadow: 0 2px 6px rgba(220,53,69,0.3);
+  }
+  .section-title { font-weight: 700; font-size: 14px; color: var(--text); }
+  .section-badge {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 3px 11px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .badge-ok { background: var(--ok-lt); color: var(--ok-dk); border: 1px solid rgba(22,163,106,0.2); }
+  .badge-bad { background: var(--danger-lt); color: var(--danger-dk); border: 1px solid rgba(220,53,69,0.2); }
+  .badge-pending { background: #F0F3FA; color: var(--text-muted); border: 1px solid var(--border); }
+  .chevron {
+    margin-left: 6px;
+    transition: transform 0.25s;
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 16px; text-align: center;
+  }
+  .section-card.collapsed .chevron { transform: rotate(-90deg); }
+  .section-body { padding: 0; }
+  .section-card.collapsed .section-body { display: none; }
+
+  /* ===== CHECK ITEMS ===== */
+  .check-item {
+    padding: 13px 18px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: center;
+    transition: background 0.12s;
+  }
+  .check-item:hover { background: #FAFBFD; }
+  .check-item.abnormal { background: var(--danger-lt); }
+  .check-label { font-size: 14px; line-height: 1.5; font-weight: 600; color: var(--text); }
+  .check-label .sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; font-weight: 400; line-height: 1.5; }
+
+  .radio-group { display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
+  .radio-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 7px 13px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border2);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s;
+    white-space: nowrap;
+    user-select: none;
+    background: var(--surface);
+    color: var(--text-sub);
+  }
+  .radio-btn input[type=radio] { display: none; }
+  .radio-btn.ok-btn:hover { border-color: var(--ok); color: var(--ok-dk); background: var(--ok-lt); }
+  .radio-btn.bad-btn:hover { border-color: var(--danger); color: var(--danger-dk); background: var(--danger-lt); }
+  .radio-btn.ok-btn.selected {
+    background: var(--ok-lt); border-color: var(--ok); color: var(--ok-dk);
+    box-shadow: 0 1px 4px rgba(22,163,106,0.2);
+  }
+  .radio-btn.bad-btn.selected {
+    background: var(--danger-lt); border-color: var(--danger); color: var(--danger-dk);
+    box-shadow: 0 1px 4px rgba(220,53,69,0.2);
+  }
+
+  /* ===== REMARK INPUT ===== */
+  .remark-row { padding: 0 18px 13px; display: none; }
+  .remark-row.show { display: block; }
+  .remark-row input {
+    width: 100%;
+    background: #fff;
+    border: 1.5px solid rgba(220,53,69,0.35);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 13px;
+    transition: border-color 0.15s;
+  }
+  .remark-row input:focus { outline: none; border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220,53,69,0.10); }
+  .remark-label {
+    font-size: 11px; color: var(--danger); margin-bottom: 5px;
+    font-weight: 700; display: flex; align-items: center; gap: 5px;
+  }
+
+  /* ===== FOOTER SECTION ===== */
+  .footer-section {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .footer-section > label {
+    font-size: 11.5px; color: var(--text-sub); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.7px;
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 8px;
+  }
+  .footer-section textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    color: var(--text);
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 76px;
+    transition: all 0.18s;
+  }
+  .footer-section textarea:focus {
+    outline: none; border-color: var(--accent); background: #fff;
+    box-shadow: 0 0 0 3px rgba(27,111,232,0.10);
+  }
+  .sign-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+
+  /* ===== ACTION BAR ===== */
+  .action-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(20,40,80,0.45);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    animation: popIn 0.22s ease;
+  }
+  @keyframes popIn { from { opacity:0; transform:scale(0.95) translateY(8px); } to { opacity:1; transform:scale(1) translateY(0); } }
+  .modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; color: var(--text); }
+  .modal p { color: var(--text-sub); font-size: 14px; margin-bottom: 20px; line-height: 1.65; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .modal .field-group label { color: var(--text-sub); }
+  .modal .field-group input, .modal .field-group select {
+    background: var(--surface2); border-color: var(--border2); color: var(--text);
+  }
+
+  /* Email modal inner */
+  .email-form-box {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .email-preview-box {
+    background: #F0F6FF;
+    border: 1.5px solid #C5D9F8;
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 13px 16px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    white-space: pre-wrap;
+    max-height: 160px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+  .email-tip {
+    background: var(--accent-lt);
+    border: 1px solid rgba(27,111,232,0.2);
+    border-radius: var(--radius-xs);
+    padding: 9px 13px;
+    font-size: 12px;
+    color: #2D5FA6;
+    margin-bottom: 16px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .meta-section { grid-template-columns: 1fr 1fr; }
+    .summary-bar { grid-template-columns: repeat(2, 1fr); }
+    .header-title h1 { font-size: 13px; }
+    .header-title p { display: none; }
+    .btn span { display: none; }
+    .sign-row { grid-template-columns: 1fr; }
+    .check-item { grid-template-columns: 1fr; gap: 10px; }
+    .radio-group { justify-content: flex-start; }
+    .action-bar { justify-content: stretch; }
+    .action-bar .btn { flex: 1; justify-content: center; }
+  }
+  @media (max-width: 480px) {
+    .meta-section { grid-template-columns: 1fr; }
+    .summary-bar { grid-template-columns: repeat(2, 1fr); }
+    .header { gap: 10px; }
+    .logo { width: 34px; height: 34px; font-size: 11px; }
+    .day-btn { width: 34px; height: 34px; font-size: 12px; }
+  }
+  @media (min-width: 1200px) {
+    .main { padding: 32px 48px; }
+    .meta-section { padding: 20px 48px; }
+    .header { padding: 0 48px; }
+  }
+
+  /* ===== HISTORY ===== */
+  .history-row {
+    padding: 13px 16px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+  }
+  .history-row:hover { border-color: var(--accent); background: var(--accent-lt); transform: translateX(2px); }
+  .history-search {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 13px;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 14px;
+    transition: all 0.18s;
+  }
+  .history-search:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(27,111,232,0.10); }
+  #historyList { max-height: 300px; overflow-y: auto; padding-right: 4px; }
+  #monthSummaryBox { max-height: 260px; overflow-y: auto; }
+  .modal.history-modal {
+    max-width: 620px;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .history-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .history-tab {
+    padding: 7px 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+    font-family: 'Sarabun', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: var(--surface2); color: var(--text-sub); transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .history-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .history-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+  #monthGrid > div:hover { box-shadow: var(--shadow-md); }
+
+  /* ===== SCROLL BAR ===== */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">AAM</div>
+  <div class="header-title">
+    <h1>แบบตรวจสอบความปลอดภัย สภาพรอก/เครน</h1>
+    <p>FM-SF-032 | DAR NO.: SF-22-014</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline" onclick="resetForm()">🔄 <span>รีเซ็ต</span></button>
+    <button class="btn btn-outline" onclick="openHistory()" style="color:var(--accent); border-color:var(--accent);">🕐 <span>ประวัติ</span></button>
+    <button class="btn btn-primary" onclick="exportPDF()">📄 <span>ออก PDF</span></button>
+    <button class="btn btn-email" onclick="openEmailModal()">✉️ <span>ส่ง Email</span></button>
+  </div>
+</div>
+
+<div class="meta-section">
+  <div class="field-group">
+    <label>ฝ่าย / แผนก</label>
+    <input type="text" id="dept" placeholder="กรอกฝ่าย/แผนก">
+  </div>
+  <div class="field-group">
+    <label>รหัสรอก/เครน</label>
+    <input type="text" id="craneId" placeholder="เช่น CRN-001">
+  </div>
+  <div class="field-group">
+    <label>ผู้ตรวจสอบ</label>
+    <input type="text" id="inspector" placeholder="ชื่อผู้ตรวจสอบ">
+  </div>
+</div>
+
+<!-- Calendar -->
+<div class="main">
+<div class="section-label">📅 เลือกวันที่ตรวจสอบ</div>
+<div class="calendar-section">
+  <div class="calendar-header">
+    <span class="cal-icon">📅</span>
+    <span class="cal-title">ปฏิทินการตรวจสอบ</span>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabel"></span>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+  <div class="calendar-body">
+    <div class="day-selector" id="daySelector"></div>
+  </div>
+</div>
+
+<!-- Summary -->
+<div class="section-label">📊 สรุปผลการตรวจสอบ</div>
+<div class="summary-bar">
+  <div class="summary-card total"><div class="val" id="totalCount">0</div><div class="lbl">รายการทั้งหมด</div></div>
+  <div class="summary-card ok"><div class="val" id="okCount">0</div><div class="lbl">✓ ปกติ</div></div>
+  <div class="summary-card bad"><div class="val" id="badCount">0</div><div class="lbl">✗ ผิดปกติ</div></div>
+  <div class="summary-card pending"><div class="val" id="pendingCount">0</div><div class="lbl">ยังไม่ตรวจ</div></div>
+</div>
+
+<!-- Alert -->
+<div class="alert-banner" id="alertBanner">
+  <span class="alert-icon">⚠️</span>
+  <div class="alert-text">
+    <strong>พบรายการผิดปกติ — ห้ามใช้งานเครนจนกว่าจะได้รับการแก้ไข</strong>
+    <ul id="alertList"></ul>
+  </div>
+</div>
+
+<!-- Check sections -->
+<div class="section-label">🔍 รายการตรวจสอบ</div>
+<div id="checkSections"></div>
+
+<!-- Remarks & Signature -->
+<div class="footer-section">
+  <label>ข้อเสนอแนะ / หมายเหตุเพิ่มเติม</label>
+  <textarea id="remarks" placeholder="ระบุรายละเอียดเพิ่มเติม หรือข้อเสนอแนะ..."></textarea>
+  <div class="sign-row">
+    <div class="field-group">
+      <label>ลงชื่อผู้ตรวจสอบ</label>
+      <input type="text" id="signInspector" placeholder="ลงชื่อ">
+    </div>
+    <div class="field-group">
+      <label>ผู้อนุมัติ / หัวหน้างาน</label>
+      <input type="text" id="signApprover" placeholder="ลงชื่อ">
+    </div>
+  </div>
+</div>
+
+<div class="action-bar">
+  <button class="btn btn-outline" onclick="openEmailModal()">✉️ <span>ส่งรายงานทาง Email</span></button>
+  <button class="btn btn-save" onclick="saveDay()">💾 บันทึกการตรวจสอบวันนี้</button>
+</div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="saveModal">
+  <div class="modal">
+    <h3 id="modalTitle">✅ บันทึกสำเร็จ</h3>
+    <p id="modalMsg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">ปิด</button>
+      <button class="btn btn-primary" onclick="exportPDF(); closeModal()">ออก PDF ทันที</button>
+    </div>
+  </div>
+</div>
+
+<!-- Email Modal -->
+<div class="modal-overlay" id="emailModal">
+  <div class="modal" style="max-width:520px;">
+    <h3>✉️ ส่งรายงานทาง Email</h3>
+    <p>ระบบจะสร้าง PDF และเปิด Email Client ให้อัตโนมัติ พร้อมเนื้อหาและที่อยู่ผู้รับ</p>
+
+    <div class="email-form-box">
+      <div class="field-group">
+        <label>📧 ส่งถึง (To)</label>
+        <input type="email" id="emailTo" value="thichakon@ampasautomorror.co.th">
+      </div>
+      <div class="field-group">
+        <label>📋 สำเนา (CC) — ไม่บังคับ</label>
+        <input type="email" id="emailCc" placeholder="email@example.com">
+      </div>
+      <div class="field-group">
+        <label>📝 ประเภทรายงาน</label>
+        <select id="emailReportType">
+          <option value="daily">รายงานประจำวัน (วันที่เลือก)</option>
+          <option value="monthly">รายงานสรุปรายเดือน</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="font-size:11px; font-weight:700; color:var(--text-sub); text-transform:uppercase; letter-spacing:1px; margin-bottom:7px;">ตัวอย่าง Email</div>
+    <div class="email-preview-box" id="emailPreview"></div>
+
+    <div class="email-tip">
+      💡 <strong>วิธีใช้:</strong> กด "เตรียม PDF + เปิด Email" → ระบบสร้าง PDF ให้ดาวน์โหลด → Email Client เปิดขึ้นพร้อมเนื้อหา → แนบไฟล์ PDF แล้วกดส่ง
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeEmailModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="sendEmail()">📤 เตรียม PDF + เปิด Email</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- History Modal -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal history-modal">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <h3>🕐 ประวัติ & รายงานรายเดือน</h3>
+      <button class="btn btn-outline" style="padding:6px 12px;" onclick="closeHistory()">✕</button>
+    </div>
+
+    <!-- Main tabs -->
+    <div class="history-tabs" style="margin-bottom:16px;">
+      <button class="history-tab active" id="tabHistory" onclick="switchMainTab('history')">📋 ประวัติรายวัน</button>
+      <button class="history-tab"        id="tabMonthly" onclick="switchMainTab('monthly')">📊 รายงานรายเดือน</button>
+    </div>
+
+    <!-- ===== DAILY HISTORY PANEL ===== -->
+    <div id="panelHistory">
+      <div class="history-tabs" style="margin-bottom:10px;">
+        <button class="history-tab active" id="tabAll"   onclick="switchHistoryTab('all')">ทั้งหมด</button>
+        <button class="history-tab"        id="tabMonth" onclick="switchHistoryTab('month')">เดือนนี้</button>
+        <button class="history-tab"        id="tabBad"   onclick="switchHistoryTab('bad')">⚠ ผิดปกติ</button>
+      </div>
+      <input type="text" class="history-search" id="historySearch"
+        placeholder="🔍 ค้นหา เช่น 2025-01 หรือ 2025-01-15..."
+        oninput="renderHistoryList(this.value)">
+      <div id="historyList"></div>
+      <div style="font-size:12px; color:var(--text-muted); margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+        💡 คลิกแถวเพื่อโหลดข้อมูล &nbsp;•&nbsp; 📄 เพื่อออก PDF วันนั้น
+      </div>
+    </div>
+
+    <!-- ===== MONTHLY REPORT PANEL ===== -->
+    <div id="panelMonthly" style="display:none;">
+
+      <!-- Month grid with data badges -->
+      <div style="margin-bottom:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-sub); text-transform:uppercase; letter-spacing:.8px;">เลือกปี</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn btn-outline" style="padding:4px 12px; font-size:13px;" onclick="changePickerYear(-1)">‹</button>
+            <span id="pickerYearLabel" style="font-size:15px; font-weight:800; color:var(--text); min-width:52px; text-align:center;"></span>
+            <button class="btn btn-outline" style="padding:4px 12px; font-size:13px;" onclick="changePickerYear(1)">›</button>
+          </div>
+        </div>
+        <div id="monthGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;"></div>
+      </div>
+
+      <!-- Selected month summary -->
+      <div id="monthSummaryBox" style="display:none; background:var(--surface2); border:1.5px solid var(--border); border-radius:var(--radius); padding:14px 16px; margin-bottom:14px;">
+        <div style="font-size:12px; font-weight:700; color:var(--text-sub); text-transform:uppercase; letter-spacing:.8px; margin-bottom:10px;">สรุป: <span id="monthSummaryTitle" style="color:var(--accent);"></span></div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;" id="monthSummaryStats"></div>
+        <div id="monthSummaryBadList"></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:4px;">
+        <button class="btn btn-outline" onclick="closeHistory()">ปิด</button>
+        <button id="btnExportMonthly" class="btn btn-primary" style="opacity:0.4; pointer-events:none;" onclick="doExportMonthly()">
+          📊 ออกรายงาน PDF เดือนที่เลือก
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ===== MAIN TAB =====
+let mainTab = 'history';
+function switchMainTab(tab) {
+  mainTab = tab;
+  document.querySelectorAll('.history-tab[id^="tabHistory"], .history-tab[id^="tabMonthly"]').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  document.getElementById('panelHistory').style.display = tab === 'history' ? 'block' : 'none';
+  document.getElementById('panelMonthly').style.display = tab === 'monthly'  ? 'block' : 'none';
+  if (tab === 'monthly') renderMonthGrid();
+}
+
+// ===== MONTHLY PICKER =====
+let pickerYear = new Date().getFullYear();
+let pickerSelectedMonth = null; // {y, m}
+
+function changePickerYear(dir) {
+  pickerYear += dir;
+  renderMonthGrid();
+}
+
+function renderMonthGrid() {
+  document.getElementById('pickerYearLabel').textContent = pickerYear;
+  const thMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const grid = document.getElementById('monthGrid');
+  grid.innerHTML = '';
+  for (let m = 0; m < 12; m++) {
+    const mStr = String(m+1).padStart(2,'0');
+    const prefix = `${pickerYear}-${mStr}`;
+    const keys = Object.keys(savedDays).filter(k => k.startsWith(prefix));
+    const hasData = keys.length > 0;
+    const hasBad  = hasData && keys.some(k => Object.values(savedDays[k].checks||{}).some(v=>v==='bad'));
+    const isSelected = pickerSelectedMonth && pickerSelectedMonth.y === pickerYear && pickerSelectedMonth.m === m;
+
+    const dotColor = hasBad ? 'var(--danger)' : hasData ? 'var(--ok)' : 'transparent';
+    const bg    = isSelected ? 'var(--accent)' : hasData ? (hasBad ? 'var(--danger-lt)' : 'var(--ok-lt)') : 'var(--surface2)';
+    const bd    = isSelected ? 'var(--accent)'  : hasData ? (hasBad ? 'var(--danger)' : 'var(--ok)') : 'var(--border)';
+    const clr   = isSelected ? '#fff' : hasData ? (hasBad ? 'var(--danger-dk)' : 'var(--ok-dk)') : 'var(--text-muted)';
+    const cursor = hasData ? 'pointer' : 'default';
+
+    const cell = document.createElement('div');
+    cell.style.cssText = `background:${bg}; border:1.5px solid ${bd}; border-radius:10px; padding:10px 6px; text-align:center; cursor:${cursor}; transition:all .15s; position:relative;`;
+    cell.innerHTML = `
+      <div style="font-size:13px; font-weight:700; color:${clr};">${thMonths[m]}</div>
+      ${hasData
+        ? `<div style="font-size:10px; color:${isSelected?'rgba(255,255,255,.85)': clr}; margin-top:3px;">${keys.length} วัน</div>
+           <div style="width:7px;height:7px;background:${isSelected?'rgba(255,255,255,.8)':dotColor};border-radius:50%;position:absolute;top:6px;right:7px;"></div>`
+        : `<div style="font-size:10px; color:var(--text-muted); margin-top:3px;">ไม่มีข้อมูล</div>`
+      }`;
+    if (hasData) {
+      cell.onclick = () => selectPickerMonth(pickerYear, m);
+      cell.onmouseenter = () => { if (!isSelected) cell.style.transform='translateY(-2px)'; };
+      cell.onmouseleave = () => { cell.style.transform=''; };
+    }
+    grid.appendChild(cell);
+  }
+}
+
+function selectPickerMonth(y, m) {
+  pickerSelectedMonth = { y, m };
+  renderMonthGrid();
+  renderMonthSummary(y, m);
+  const btn = document.getElementById('btnExportMonthly');
+  btn.style.opacity = '1';
+  btn.style.pointerEvents = 'auto';
+}
+
+function renderMonthSummary(y, m) {
+  const mStr = String(m+1).padStart(2,'0');
+  const prefix = `${y}-${mStr}`;
+  const keys = Object.keys(savedDays).filter(k => k.startsWith(prefix)).sort();
+  const monthName = new Date(y, m, 1).toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+
+  let totalOk=0, totalBad=0, totalPend=0, abnDays=0;
+  const badDaysList = [];
+  keys.forEach(key => {
+    const chk = savedDays[key].checks || {};
+    const rem = savedDays[key].remarks || {};
+    const vals = Object.values(chk);
+    const dayBad  = vals.filter(v=>v==='bad').length;
+    const dayOk   = vals.filter(v=>v==='ok').length;
+    const dayPend = vals.filter(v=>v===null).length;
+    totalOk += dayOk; totalBad += dayBad; totalPend += dayPend;
+    if (dayBad > 0) {
+      abnDays++;
+      const d = parseInt(key.split('-')[2]);
+      const items = CHECKS.flatMap(s => s.items.filter(i=>chk[i.id]==='bad').map(i=>({cat:s.cat,label:i.label,remark:rem[i.id]||''})));
+      badDaysList.push({ d, items });
+    }
+  });
+
+  document.getElementById('monthSummaryTitle').textContent = monthName;
+  document.getElementById('monthSummaryStats').innerHTML = [
+    ['วันที่ตรวจ', keys.length+'/'+daysInMonth, 'var(--accent)', 'var(--accent-lt)'],
+    ['วันผิดปกติ', abnDays, 'var(--danger)', 'var(--danger-lt)'],
+    ['รายการปกติ', totalOk, 'var(--ok)', 'var(--ok-lt)'],
+    ['รายการผิดปกติ', totalBad, 'var(--danger)', 'var(--danger-lt)'],
+  ].map(([l,v,c,bg]) => `
+    <div style="background:${bg}; border:1.5px solid ${c}33; border-top:3px solid ${c}; border-radius:8px; padding:10px; text-align:center;">
+      <div style="font-size:22px; font-weight:800; color:${c}; line-height:1;">${v}</div>
+      <div style="font-size:11px; color:var(--text-sub); margin-top:4px; font-weight:600;">${l}</div>
+    </div>`).join('');
+
+  let badHtml = '';
+  if (badDaysList.length > 0) {
+    badHtml = `<div style="background:var(--danger-lt); border:1.5px solid var(--danger); border-left:4px solid var(--danger); border-radius:8px; padding:12px 14px; margin-top:10px;">
+      <div style="font-size:12px; font-weight:800; color:var(--danger); margin-bottom:8px;">⚠ วันที่พบรายการผิดปกติ</div>
+      ${badDaysList.map(({d,items})=>`
+        <div style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid rgba(220,53,69,.15);">
+          <div style="font-size:13px; font-weight:700; color:var(--accent); margin-bottom:4px;">วันที่ ${d}/${m+1}/${y}</div>
+          ${items.map(i=>`<div style="font-size:12px; color:var(--danger-dk); padding:2px 0;">
+            ✗ <strong>[${i.cat}]</strong> ${i.label}${i.remark?' <span style="color:var(--text-muted);">— '+i.remark+'</span>':''}
+          </div>`).join('')}
+        </div>`).join('')}
+    </div>`;
+  }
+  document.getElementById('monthSummaryBadList').innerHTML = badHtml;
+  document.getElementById('monthSummaryBox').style.display = 'block';
+}
+
+async function doExportMonthly() {
+  if (!pickerSelectedMonth) return;
+  closeHistory();
+  await exportMonthlyPDF(pickerSelectedMonth.y, pickerSelectedMonth.m);
+}
+
+// ===== HISTORY TAB SWITCH =====
+let historyTab = 'all';
+function switchHistoryTab(tab) {
+  historyTab = tab;
+  ['All','Month','Bad'].forEach(t => document.getElementById('tab'+t) && document.getElementById('tab'+t).classList.remove('active'));
+  document.getElementById('tab'+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.add('active');
+  document.getElementById('historySearch').value = '';
+  if (tab==='bad') { renderHistoryListBadOnly(); return; }
+  if (tab==='month') {
+    const m = String(currentMonth+1).padStart(2,'0');
+    renderHistoryList(`${currentYear}-${m}`);
+  } else renderHistoryList();
+}
+function renderHistoryListBadOnly() {
+  const badKeys = Object.keys(savedDays).sort((a,b)=>b.localeCompare(a))
+    .filter(k => Object.values(savedDays[k].checks||{}).some(v=>v==='bad'));
+  const container = document.getElementById('historyList');
+  if (!badKeys.length) {
+    container.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:40px 0;">🎉 ไม่พบรายการผิดปกติ</div>`;
+    return;
+  }
+  renderHistoryList(null, badKeys);
+}
+</script>
+
+<script>
+// ===== DATA =====
+const CHECKS = [
+  {
+    id: 1, cat: "ปุ่มกดควบคุม", icon: "🔘",
+    items: [
+      { id: "1a", label: "ปุ่มบังคับ", desc: "กดปุ่มควบคุมทีละปุ่ม เมื่อปล่อยมือถ้าปุ่มไม่กั้งปุ่มไม่เเตก ไม่ชำรุด" },
+      { id: "1b", label: "ปุ่มหยุดฉุกเฉิน", desc: "สามารถหยุดการทำงานของเครนได้, สภาพปุ่มไม่แตก ไม่ชำรุด" }
+    ]
+  },
+  {
+    id: 2, cat: "ชุด Limit Switch", icon: "⚡",
+    items: [
+      { id: "2a", label: "Limit เมื่อสลิงขึ้นสูงสุด", desc: "กดปุ่มบังคับสลิงเปล่าขึ้นจนสุดสลิง Limit จะทำงานและสลิงจะไม่สามารถรถขึ้นได้อีก" },
+      { id: "2b", label: "Limit เมื่อสลิงลงต่ำสุด", desc: "กดปุ่มบังคับสลิงเปล่าลงจนสุดสลิง Limit จะทำงานและสลิงจะไม่สามารถรองลงได้อีก" }
+    ]
+  },
+  {
+    id: 3, cat: "สลิง / ตะขอ", icon: "🪝",
+    items: [
+      { id: "3a", label: "สภาพสลิง/ใช้", desc: "ถ้าเป็นสลิงต้องไม่แตกฝอยเป็นหนวาม/บิดงอ ถ้าเป็นใช้ต้องไม่หมุนเป็นเกลียวหรือใช้งาน" },
+      { id: "3b", label: "สภาพตะขอ", desc: "ตะขอไม่มีรอยแตกกร้าว, กิ่นปากตะขอไม่ชำรุดหรือหลุดสูญหาย" }
+    ]
+  },
+  {
+    id: 4, cat: "สลิงยึดควบคุม", icon: "🔗",
+    items: [
+      { id: "4a", label: "สลิงยึดควบคุม", desc: "มีสลิงต้องโยง 2 เส้น ไม่ขาดเส้นใดเส้นหนึ่ง" }
+    ]
+  },
+  {
+    id: 5, cat: "สายไฟ", icon: "⚡",
+    items: [
+      { id: "5a", label: "สายพยายไฟสาวิจขำรวบคุม", desc: "สายไฟไม่มีรอยขาดรุ่งริ้ว ถลอกหรือมีเทปพันสายไฟ" }
+    ]
+  },
+  {
+    id: 6, cat: "ระบบเตือน", icon: "🚨",
+    items: [
+      { id: "6a", label: "สัญญาณเสียง", desc: "เมื่อเริ่มต้นเดินเครนต้องมีเสียงเตือนดัง" },
+      { id: "6b", label: "สัญญาณแสง/ป้าย", desc: "เมื่อเริ่มต้นเดินเครนต้องมีแสงไฟสีเขียวแสดง และมีป้ายเตือนบอกกฤิดกติกาอยู่ที่เครน" }
+    ]
+  }
+];
+
+// ===== STATE =====
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let selectedDay = new Date().getDate();
+let savedDays = {}; // key: "YYYY-MM-DD" -> {checks, remarks, inspector}
+let checkState = {}; // id -> "ok" | "bad" | null
+let remarkState = {}; // id -> string
+
+// Init
+CHECKS.forEach(s => s.items.forEach(item => {
+  checkState[item.id] = null;
+  remarkState[item.id] = "";
+}));
+
+// ===== RENDER =====
+function renderCalendar() {
+  const label = new Date(currentYear, currentMonth, 1)
+    .toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+  document.getElementById('monthLabel').textContent = label;
+
+  const days = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const sel = document.getElementById('daySelector');
+  sel.innerHTML = '';
+  for (let d = 1; d <= days; d++) {
+    const btn = document.createElement('button');
+    btn.className = 'day-btn';
+    btn.textContent = d;
+    const key = dayKey(currentYear, currentMonth, d);
+    if (savedDays[key]) {
+      const bad = savedDays[key].checks && Object.values(savedDays[key].checks).some(v => v === 'bad');
+      btn.classList.add(bad ? 'inspected-bad' : 'inspected-ok');
+      btn.title = bad ? '⚠ พบรายการผิดปกติ' : '✓ ตรวจแล้ว ปกติ';
+    }
+    if (d === selectedDay && currentMonth === new Date().getMonth() && currentYear === new Date().getFullYear()) {
+      btn.classList.add('active');
+    }
+    btn.onclick = () => selectDay(d);
+    sel.appendChild(btn);
+  }
+}
+
+function dayKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  renderCalendar();
+}
+
+function selectDay(d) {
+  selectedDay = d;
+  // Load saved if exists
+  const key = dayKey(currentYear, currentMonth, d);
+  if (savedDays[key]) {
+    checkState = { ...savedDays[key].checks };
+    remarkState = { ...savedDays[key].remarks };
+    document.getElementById('remarks').value = savedDays[key].note || '';
+  } else {
+    CHECKS.forEach(s => s.items.forEach(item => {
+      checkState[item.id] = null;
+      remarkState[item.id] = "";
+    }));
+    document.getElementById('remarks').value = '';
+  }
+  renderChecks();
+  renderCalendar();
+  updateSummary();
+}
+
+function renderChecks() {
+  const container = document.getElementById('checkSections');
+  container.innerHTML = '';
+  CHECKS.forEach(section => {
+    const anyBad = section.items.some(i => checkState[i.id] === 'bad');
+    const allDone = section.items.every(i => checkState[i.id] !== null);
+    const card = document.createElement('div');
+    card.className = 'section-card' + (anyBad ? ' has-abnormal' : '');
+    card.id = 'sec-' + section.id;
+
+    let badgeClass = 'badge-pending', badgeText = '— ยังไม่ตรวจ';
+    if (allDone) {
+      badgeClass = anyBad ? 'badge-bad' : 'badge-ok';
+      badgeText = anyBad ? '⚠ พบผิดปกติ' : '✓ ปกติ';
+    }
+
+    card.innerHTML = `
+      <div class="section-header" onclick="toggleSection(${section.id})">
+        <div class="section-num">${section.id}</div>
+        <div class="section-title">${section.icon} ${section.cat}</div>
+        <span class="section-badge ${badgeClass}">${badgeText}</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="section-body">
+        ${section.items.map(item => renderCheckItem(item)).join('')}
+      </div>`;
+    container.appendChild(card);
+  });
+}
+
+function renderCheckItem(item) {
+  const val = checkState[item.id];
+  const remark = remarkState[item.id] || '';
+  return `
+    <div class="check-item ${val === 'bad' ? 'abnormal' : ''}" id="item-${item.id}">
+      <div class="check-label">
+        <div>${item.label}</div>
+        <div class="sub">${item.desc}</div>
+      </div>
+      <div class="radio-group">
+        <label class="radio-btn ok-btn ${val === 'ok' ? 'selected' : ''}">
+          <input type="radio" name="chk-${item.id}" value="ok" onchange="setCheck('${item.id}', 'ok')">
+          ✓ ปกติ
+        </label>
+        <label class="radio-btn bad-btn ${val === 'bad' ? 'selected' : ''}">
+          <input type="radio" name="chk-${item.id}" value="bad" onchange="setCheck('${item.id}', 'bad')">
+          ✗ ผิดปกติ
+        </label>
+      </div>
+    </div>
+    <div class="remark-row ${val === 'bad' ? 'show' : ''}" id="remark-${item.id}">
+      <div class="remark-label">⚠ ระบุรายละเอียดผิดปกติ</div>
+      <input type="text" placeholder="อธิบายลักษณะผิดปกติ..." value="${remark}"
+        oninput="setRemark('${item.id}', this.value)">
+    </div>`;
+}
+
+function setCheck(id, val) {
+  checkState[id] = val;
+  updateSummary();
+  renderChecks();
+  updateAlertBanner();
+}
+
+function setRemark(id, val) {
+  remarkState[id] = val;
+}
+
+function toggleSection(id) {
+  const card = document.getElementById('sec-' + id);
+  card.classList.toggle('collapsed');
+}
+
+function updateSummary() {
+  const allItems = Object.values(checkState);
+  const total = allItems.length;
+  const ok = allItems.filter(v => v === 'ok').length;
+  const bad = allItems.filter(v => v === 'bad').length;
+  const pending = allItems.filter(v => v === null).length;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('okCount').textContent = ok;
+  document.getElementById('badCount').textContent = bad;
+  document.getElementById('pendingCount').textContent = pending;
+}
+
+function updateAlertBanner() {
+  const banner = document.getElementById('alertBanner');
+  const list = document.getElementById('alertList');
+  const badItems = [];
+  CHECKS.forEach(s => s.items.forEach(item => {
+    if (checkState[item.id] === 'bad') {
+      badItems.push(`[${s.cat}] ${item.label}${remarkState[item.id] ? ' — ' + remarkState[item.id] : ''}`);
+    }
+  }));
+  if (badItems.length > 0) {
+    banner.classList.add('show');
+    list.innerHTML = badItems.map(t => `<li>${t}</li>`).join('');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function saveDay() {
+  const key = dayKey(currentYear, currentMonth, selectedDay);
+  savedDays[key] = {
+    checks: { ...checkState },
+    remarks: { ...remarkState },
+    note: document.getElementById('remarks').value,
+    dept: document.getElementById('dept').value,
+    craneId: document.getElementById('craneId').value,
+    inspector: document.getElementById('inspector').value,
+    signInspector: document.getElementById('signInspector').value,
+    signApprover: document.getElementById('signApprover').value,
+  };
+  renderCalendar();
+  const bad = Object.values(checkState).some(v => v === 'bad');
+  const pending = Object.values(checkState).some(v => v === null);
+  let msg = `บันทึกการตรวจสอบวันที่ ${selectedDay}/${currentMonth+1}/${currentYear} สำเร็จ\n`;
+  if (bad) msg += '⚠ พบรายการผิดปกติ กรุณาดำเนินการแก้ไขก่อนใช้งาน';
+  else if (pending) msg += 'หมายเหตุ: ยังมีรายการที่ยังไม่ได้ตรวจสอบ';
+  else msg += '✅ ผ่านการตรวจสอบทุกรายการ';
+  document.getElementById('modalTitle').textContent = bad ? '⚠️ พบรายการผิดปกติ' : '✅ บันทึกสำเร็จ';
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('saveModal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('saveModal').classList.remove('show'); }
+
+function resetForm() {
+  CHECKS.forEach(s => s.items.forEach(item => {
+    checkState[item.id] = null;
+    remarkState[item.id] = "";
+  }));
+  document.getElementById('remarks').value = '';
+  renderChecks();
+  updateSummary();
+  document.getElementById('alertBanner').classList.remove('show');
+}
+
+// ===== PDF EXPORT (Thai-compatible via html2canvas) =====
+
+function buildReportHTML(type, snapChecks, snapRemarks, snapNote, snapDay, snapMonth, snapYear) {
+  // Support both live state and historical snapshot
+  const cs  = snapChecks  || checkState;
+  const rs  = snapRemarks || remarkState;
+  const note = (snapNote !== undefined) ? snapNote : (document.getElementById('remarks').value || '');
+  const day  = snapDay   !== undefined ? snapDay   : selectedDay;
+  const mon  = snapMonth !== undefined ? snapMonth : currentMonth;
+  const yr   = snapYear  !== undefined ? snapYear  : currentYear;
+
+  const dept     = document.getElementById('dept').value || '-';
+  const craneId  = document.getElementById('craneId').value || '-';
+  const inspector= document.getElementById('inspector').value || '-';
+  const signInsp = document.getElementById('signInspector').value || '-';
+  const signAppr = document.getElementById('signApprover').value || '-';
+  const dateStr  = `${day}/${mon+1}/${yr}`;
+
+  const allItems = Object.values(cs);
+  const okC   = allItems.filter(v => v === 'ok').length;
+  const badC  = allItems.filter(v => v === 'bad').length;
+  const pendC = allItems.filter(v => v === null).length;
+  const hasBad = badC > 0;
+
+  const statusBg   = hasBad ? '#FEF0F1' : pendC > 0 ? '#FFF8EC' : '#EDFBF5';
+  const statusBd   = hasBad ? '#DC3545' : pendC > 0 ? '#F5980A' : '#16A36A';
+  const statusClr  = hasBad ? '#B22233' : pendC > 0 ? '#B46D00' : '#0E7A50';
+  const statusText = hasBad ? '⚠ พบรายการผิดปกติ — ห้ามใช้งานเครนจนกว่าจะได้รับการแก้ไข'
+                   : pendC > 0 ? '⏳ ยังตรวจสอบไม่ครบทุกรายการ'
+                   : '✅ ผ่านการตรวจสอบทุกรายการ — สามารถใช้งานได้ตามปกติ';
+
+  // Build check rows
+  let checkRows = '';
+  CHECKS.forEach(section => {
+    checkRows += `<tr>
+      <td colspan="3" style="padding:7px 12px; font-weight:700; color:#1458C4; font-size:13px; background:#F0F5FF; border-bottom:1px solid #D0D7E6;">
+        ${section.icon} ${section.cat}
+      </td>
+    </tr>`;
+    section.items.forEach(item => {
+      const val = cs[item.id];
+      const isBad = val === 'bad';
+      const rowBg = isBad ? '#FEF0F1' : '#FFFFFF';
+      const leftBorder = isBad ? 'border-left:3px solid #DC3545;' : 'border-left:3px solid transparent;';
+      const resultColor = val === 'ok' ? '#0E7A50' : val === 'bad' ? '#B22233' : '#94A0BB';
+      const resultText  = val === 'ok' ? '✓ ปกติ' : val === 'bad' ? '✗ ผิดปกติ' : '— ยังไม่ตรวจ';
+      checkRows += `<tr style="background:${rowBg}; ${leftBorder}">
+        <td style="padding:8px 12px; color:#94A0BB; font-size:11px; width:32px; vertical-align:top; padding-top:10px;">${item.id.toUpperCase()}</td>
+        <td style="padding:8px 8px; font-size:13px; color:#1A2340;">
+          <div style="font-weight:600;">${item.label}</div>
+          <div style="font-size:11px; color:#5A6785; margin-top:2px; line-height:1.5;">${item.desc}</div>
+          ${isBad && rs[item.id] ? `<div style="font-size:11px; color:#DC3545; margin-top:4px; background:#FFF0F0; padding:3px 8px; border-radius:4px; display:inline-block;">⚠ ${rs[item.id]}</div>` : ''}
+        </td>
+        <td style="padding:8px 14px; font-weight:700; font-size:13px; text-align:right; white-space:nowrap; vertical-align:top; padding-top:10px; color:${resultColor};">${resultText}</td>
+      </tr>
+      <tr><td colspan="3" style="padding:0; border-bottom:1px solid #EEF1F8;"></td></tr>`;
+    });
+  });
+
+  // Abnormal summary block
+  let abnormalSection = '';
+  const badItems = [];
+  CHECKS.forEach(s => s.items.forEach(item => {
+    if (cs[item.id] === 'bad') badItems.push({ cat: s.cat, label: item.label, remark: rs[item.id] || '' });
+  }));
+  if (badItems.length > 0) {
+    abnormalSection = `
+      <div style="background:#FEF0F1; border:1.5px solid #DC3545; border-left:5px solid #DC3545; border-radius:8px; padding:14px 16px; margin:16px 0;">
+        <div style="color:#B22233; font-weight:800; font-size:14px; margin-bottom:10px;">⚠ รายการผิดปกติที่ต้องดำเนินการแก้ไข</div>
+        ${badItems.map(b => `
+          <div style="background:#fff; border:1px solid #FBBDC3; border-radius:6px; padding:9px 13px; margin-bottom:7px;">
+            <div style="color:#B22233; font-weight:700; font-size:13px;">✗ [${b.cat}] ${b.label}</div>
+            ${b.remark ? `<div style="color:#5A6785; font-size:12px; margin-top:3px;">รายละเอียด: ${b.remark}</div>` : ''}
+          </div>`).join('')}
+      </div>`;
+  }
+
+  return `<!DOCTYPE html><html lang="th"><head>
+  <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Sarabun',sans-serif; background:#FFFFFF; color:#1A2340; width:794px; }
+    table { width:100%; border-collapse:collapse; }
+  </style>
+  </head><body>
+
+  <!-- HEADER -->
+  <div style="background:linear-gradient(135deg,#1B6FE8 0%,#1458C4 100%); padding:22px 26px 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <div style="display:inline-block; background:rgba(255,255,255,0.2); border-radius:8px; padding:4px 10px; margin-bottom:8px;">
+          <span style="font-size:16px; font-weight:800; color:#fff; letter-spacing:1px; font-family:monospace;">AAM</span>
+        </div>
+        <div style="font-size:16px; font-weight:800; color:#fff; line-height:1.3;">แบบตรวจสอบความปลอดภัย สภาพรอก/เครน</div>
+        <div style="font-size:11px; color:rgba(255,255,255,0.7); margin-top:4px; font-family:monospace;">FM-SF-032 | DAR NO.: SF-22-014</div>
+      </div>
+      <div style="text-align:right; background:rgba(0,0,0,0.15); border-radius:8px; padding:10px 14px; min-width:160px;">
+        <div style="font-size:12px; color:rgba(255,255,255,0.75); margin-bottom:3px;">วันที่ตรวจสอบ</div>
+        <div style="font-size:18px; font-weight:800; color:#fff;">${dateStr}</div>
+        <div style="font-size:12px; color:rgba(255,255,255,0.85); margin-top:5px;">รหัสเครน: <strong>${craneId}</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:18px 22px;">
+
+    <!-- META -->
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px;">
+      ${[['ฝ่าย/แผนก',dept],['รหัสรอก/เครน',craneId],['ผู้ตรวจสอบ',inspector],['วันที่',dateStr]].map(([l,v])=>`
+      <div style="background:#F8F9FC; border:1.5px solid #E4E8F0; border-radius:8px; padding:10px 13px;">
+        <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px;">${l}</div>
+        <div style="font-size:13px; font-weight:700; color:#1A2340;">${v}</div>
+      </div>`).join('')}
+    </div>
+
+    <!-- STATUS BANNER -->
+    <div style="background:${statusBg}; border:1.5px solid ${statusBd}; border-left:5px solid ${statusBd}; border-radius:8px; padding:11px 16px; text-align:left; margin-bottom:16px;">
+      <div style="color:${statusClr}; font-weight:800; font-size:14px;">${statusText}</div>
+    </div>
+
+    <!-- SUMMARY BOXES -->
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px;">
+      ${[['รายการทั้งหมด',allItems.length,'#1B6FE8','#EBF2FF'],['✓ ปกติ',okC,'#16A36A','#EDFBF5'],['✗ ผิดปกติ',badC,'#DC3545','#FEF0F1'],['ยังไม่ตรวจ',pendC,'#94A0BB','#F4F6FA']].map(([l,v,c,bg])=>`
+      <div style="background:${bg}; border:1.5px solid ${c}22; border-top:3px solid ${c}; border-radius:8px; padding:12px; text-align:center;">
+        <div style="font-size:28px; font-weight:800; color:${c}; line-height:1;">${v}</div>
+        <div style="font-size:11px; color:#5A6785; margin-top:5px; font-weight:600;">${l}</div>
+      </div>`).join('')}
+    </div>
+
+    ${abnormalSection}
+
+    <!-- CHECK TABLE -->
+    <div style="border:1.5px solid #E4E8F0; border-radius:10px; overflow:hidden; margin-bottom:18px;">
+      <div style="background:#1B6FE8; padding:11px 15px;">
+        <span style="font-weight:800; font-size:13px; color:#fff;">📋 รายละเอียดการตรวจสอบ</span>
+      </div>
+      <table>${checkRows}</table>
+    </div>
+
+    ${note ? `
+    <!-- REMARKS -->
+    <div style="background:#F8F9FC; border:1.5px solid #E4E8F0; border-radius:8px; padding:13px 16px; margin-bottom:16px;">
+      <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:7px;">ข้อเสนอแนะ / หมายเหตุ</div>
+      <div style="font-size:13px; color:#1A2340; line-height:1.7;">${note}</div>
+    </div>` : ''}
+
+    <!-- SIGNATURES -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+      <div style="border:1.5px solid #E4E8F0; border-radius:8px; padding:14px 16px;">
+        <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px;">ลงชื่อผู้ตรวจสอบ</div>
+        <div style="font-size:15px; font-weight:700; color:#1A2340; padding-bottom:8px; border-bottom:1.5px solid #D0D7E6; min-height:28px;">${signInsp}</div>
+      </div>
+      <div style="border:1.5px solid #E4E8F0; border-radius:8px; padding:14px 16px;">
+        <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px;">ผู้อนุมัติ / หัวหน้างาน</div>
+        <div style="font-size:15px; font-weight:700; color:#1A2340; padding-bottom:8px; border-bottom:1.5px solid #D0D7E6; min-height:28px;">${signAppr}</div>
+      </div>
+    </div>
+
+    <!-- LEGEND + FOOTER -->
+    <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid #EEF1F8;">
+      <div style="display:flex; gap:16px; font-size:12px; color:#5A6785;">
+        <span>หมายเหตุ:</span>
+        <span style="color:#16A36A; font-weight:700;">✓ ปกติ</span>
+        <span style="color:#DC3545; font-weight:700;">✗ ผิดปกติ</span>
+        <span style="color:#94A0BB;">— ยังไม่ตรวจ</span>
+      </div>
+      <div style="font-size:10px; color:#94A0BB;">FM-SF-032 | DAR NO.: SF-22-014 | Rev.0 | 25/10/2022</div>
+    </div>
+
+  </div>
+  </body></html>`;
+}
+
+function buildMonthlyHTML(dept, craneId, inspector, signInsp, signAppr, monthName, yr, mon) {
+  const y = yr !== undefined ? yr : currentYear;
+  const m = mon !== undefined ? mon : currentMonth;
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  let inspectedDays = 0, abnormalDays = 0, totalOk = 0, totalBad = 0;
+  const dayData = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = dayKey(y, m, d);
+    if (savedDays[key]) {
+      inspectedDays++;
+      const checks = savedDays[key].checks || {};
+      const db = Object.values(checks).filter(v => v === 'bad').length;
+      const dok = Object.values(checks).filter(v => v === 'ok').length;
+      if (db > 0) abnormalDays++;
+      totalOk += dok; totalBad += db;
+      dayData.push({ day: d, ok: dok, bad: db, data: savedDays[key] });
+    }
+  }
+
+  // Calendar cells
+  const firstDow = new Date(y, m, 1).getDay();
+  let calCells = '';
+  for (let i = 0; i < firstDow; i++) calCells += '<td style="background:#fff;"></td>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = dayKey(y, m, d);
+    const saved = savedDays[key];
+    const isBad = saved && Object.values(saved.checks||{}).some(v=>v==='bad');
+    const isOk  = saved && !isBad;
+    const bg     = isBad ? '#FEF0F1' : isOk ? '#EDFBF5' : '#F8F9FC';
+    const border = isBad ? '#DC3545' : isOk ? '#16A36A' : '#E4E8F0';
+    const numClr = isBad ? '#B22233' : isOk ? '#0E7A50' : '#5A6785';
+    const status = isBad ? '✗' : isOk ? '✓' : '';
+    calCells += `<td style="background:${bg}; border:1px solid ${border}; border-radius:6px; text-align:center; padding:6px 3px; width:38px;">
+      <div style="font-size:13px; font-weight:700; color:${numClr};">${d}</div>
+      <div style="font-size:10px; color:${numClr};">${status}</div>
+    </td>`;
+    if ((firstDow + d) % 7 === 0 && d < daysInMonth) calCells += '</tr><tr>';
+  }
+
+  const abnDays = dayData.filter(d => d.bad > 0);
+  let abnSection = '';
+  if (abnDays.length > 0) {
+    abnSection = `
+    <div style="background:#FEF0F1; border:1.5px solid #DC3545; border-left:5px solid #DC3545; border-radius:8px; padding:14px 16px; margin-bottom:16px;">
+      <div style="color:#B22233; font-weight:800; font-size:13px; margin-bottom:10px;">⚠ วันที่พบรายการผิดปกติ</div>
+      ${abnDays.map(dd => {
+        const chk = dd.data.checks || {};
+        const rem = dd.data.remarks || {};
+        const badList = CHECKS.flatMap(s => s.items.filter(item => chk[item.id]==='bad').map(item =>
+          `<div style="background:#fff; border:1px solid #FBBDC3; border-radius:5px; padding:6px 11px; margin-bottom:5px; font-size:12px; color:#B22233; font-weight:600;">
+            ✗ [${s.cat}] ${item.label}${rem[item.id] ? ' <span style="color:#5A6785;font-weight:400;">— '+rem[item.id]+'</span>' : ''}
+          </div>`)).join('');
+        return `<div style="margin-bottom:12px;">
+          <div style="font-size:13px; font-weight:800; color:#1B6FE8; margin-bottom:6px;">📅 วันที่ ${dd.day}/${m+1}/${y}</div>
+          ${badList}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  return `<!DOCTYPE html><html lang="th"><head>
+  <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>* { box-sizing:border-box; margin:0; padding:0; } body { font-family:'Sarabun',sans-serif; background:#FFFFFF; color:#1A2340; width:794px; } table { border-collapse:collapse; }</style>
+  </head><body>
+
+  <!-- HEADER -->
+  <div style="background:linear-gradient(135deg,#1B6FE8 0%,#1458C4 100%); padding:22px 26px 20px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div>
+        <div style="display:inline-block; background:rgba(255,255,255,0.2); border-radius:8px; padding:4px 10px; margin-bottom:8px;">
+          <span style="font-size:16px; font-weight:800; color:#fff; letter-spacing:1px; font-family:monospace;">AAM</span>
+        </div>
+        <div style="font-size:16px; font-weight:800; color:#fff;">รายงานสรุปการตรวจสอบเครน ประจำเดือน</div>
+        <div style="font-size:11px; color:rgba(255,255,255,0.7); margin-top:4px; font-family:monospace;">FM-SF-032 | DAR NO.: SF-22-014</div>
+      </div>
+      <div style="text-align:right; background:rgba(0,0,0,0.15); border-radius:8px; padding:10px 14px;">
+        <div style="font-size:11px; color:rgba(255,255,255,0.7);">ประจำเดือน</div>
+        <div style="font-size:16px; font-weight:800; color:#fff;">${monthName}</div>
+        <div style="font-size:12px; color:rgba(255,255,255,0.85); margin-top:4px;">รหัสเครน: <strong>${craneId}</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:18px 22px;">
+
+    <!-- META -->
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;">
+      ${[['ฝ่าย/แผนก',dept],['รหัสรอก/เครน',craneId],['ผู้รับผิดชอบ',inspector]].map(([l,v])=>`
+      <div style="background:#F8F9FC; border:1.5px solid #E4E8F0; border-radius:8px; padding:10px 13px;">
+        <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px;">${l}</div>
+        <div style="font-size:13px; font-weight:700; color:#1A2340;">${v}</div>
+      </div>`).join('')}
+    </div>
+
+    <!-- STATS -->
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:18px;">
+      ${[['วันที่ตรวจ',inspectedDays,'#1B6FE8','#EBF2FF'],['วันพบผิดปกติ',abnormalDays,'#DC3545','#FEF0F1'],['รายการปกติ',totalOk,'#16A36A','#EDFBF5'],['รายการผิดปกติ',totalBad,'#DC3545','#FEF0F1']].map(([l,v,c,bg])=>`
+      <div style="background:${bg}; border:1.5px solid ${c}22; border-top:3px solid ${c}; border-radius:8px; padding:12px; text-align:center;">
+        <div style="font-size:28px; font-weight:800; color:${c}; line-height:1;">${v}</div>
+        <div style="font-size:11px; color:#5A6785; margin-top:5px; font-weight:600;">${l}</div>
+      </div>`).join('')}
+    </div>
+
+    <!-- CALENDAR -->
+    <div style="border:1.5px solid #E4E8F0; border-radius:10px; overflow:hidden; margin-bottom:16px;">
+      <div style="background:#1B6FE8; padding:11px 15px;">
+        <span style="font-weight:800; font-size:13px; color:#fff;">📅 ปฏิทินการตรวจสอบ — ${monthName}</span>
+      </div>
+      <div style="padding:14px; background:#FAFBFD;">
+        <table style="width:100%; border-spacing:4px; border-collapse:separate;">
+          <tr>${['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>`<td style="text-align:center; padding:5px; font-size:12px; color:#94A0BB; font-weight:700;">${d}</td>`).join('')}</tr>
+          <tr>${calCells}</tr>
+        </table>
+        <div style="display:flex; gap:16px; margin-top:12px; font-size:12px; color:#5A6785;">
+          <span><span style="color:#16A36A; font-weight:700;">■</span> ปกติ</span>
+          <span><span style="color:#DC3545; font-weight:700;">■</span> พบผิดปกติ</span>
+          <span><span style="color:#94A0BB; font-weight:700;">■</span> ยังไม่ตรวจ</span>
+        </div>
+      </div>
+    </div>
+
+    ${abnSection}
+
+    <!-- SIGNATURES -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+      <div style="border:1.5px solid #E4E8F0; border-radius:8px; padding:14px 16px;">
+        <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px;">ผู้รับผิดชอบจัดทำรายงาน</div>
+        <div style="font-size:15px; font-weight:700; color:#1A2340; padding-bottom:8px; border-bottom:1.5px solid #D0D7E6; min-height:28px;">${signInsp}</div>
+      </div>
+      <div style="border:1.5px solid #E4E8F0; border-radius:8px; padding:14px 16px;">
+        <div style="font-size:10px; color:#94A0BB; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:8px;">ผู้อนุมัติ / หัวหน้างาน</div>
+        <div style="font-size:15px; font-weight:700; color:#1A2340; padding-bottom:8px; border-bottom:1.5px solid #D0D7E6; min-height:28px;">${signAppr}</div>
+      </div>
+    </div>
+
+    <div style="text-align:center; font-size:10px; color:#94A0BB; padding-top:10px; border-top:1px solid #EEF1F8;">
+      FM-SF-032 | DAR NO.: SF-22-014 | Effective Date: 25/10/2022 Rev.0
+    </div>
+  </div>
+  </body></html>`;
+}
+
+async function renderHTMLtoPDF(htmlContent, filename) {
+  // Create hidden iframe
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed; left:-9999px; top:0; width:794px; height:1px; border:none; visibility:hidden;';
+  document.body.appendChild(iframe);
+
+  // Write HTML into iframe
+  iframe.contentDocument.open();
+  iframe.contentDocument.write(htmlContent);
+  iframe.contentDocument.close();
+
+  // Wait for fonts & render
+  await new Promise(r => setTimeout(r, 1800));
+
+  const body = iframe.contentDocument.body;
+  const fullH = body.scrollHeight;
+  iframe.style.height = fullH + 'px';
+
+  await new Promise(r => setTimeout(r, 300));
+
+  try {
+    const canvas = await html2canvas(body, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#FFFFFF',
+      width: 794,
+      height: fullH,
+      windowWidth: 794,
+      logging: false,
+    });
+
+    const { jsPDF } = window.jspdf;
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    const pdfW = 210;
+    const pdfH = (fullH / 794) * pdfW;
+    const pageH = 297;
+
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    let yPos = 0;
+    while (yPos < pdfH) {
+      if (yPos > 0) doc.addPage();
+      const srcY = (yPos / pdfH) * fullH * 2; // scale=2
+      const srcH = Math.min((pageH / pdfW) * 794 * 2, (fullH * 2) - srcY);
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = 794 * 2;
+      sliceCanvas.height = srcH;
+      sliceCanvas.getContext('2d').drawImage(canvas, 0, srcY, 794*2, srcH, 0, 0, 794*2, srcH);
+      const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
+      const sliceHmm = (srcH / (794 * 2)) * pdfW;
+      doc.addImage(sliceData, 'JPEG', 0, 0, pdfW, sliceHmm);
+      yPos += pageH;
+    }
+
+    doc.save(filename);
+  } finally {
+    document.body.removeChild(iframe);
+  }
+}
+
+function showLoading(show, text='กำลังสร้าง PDF...') {
+  let el = document.getElementById('pdfLoading');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pdfLoading';
+    el.style.cssText = 'position:fixed; inset:0; background:rgba(240,244,250,0.85); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:16px;';
+    el.innerHTML = `<div style="width:48px;height:48px;border:3px solid #E4E8F0;border-top-color:#1B6FE8;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+      <div id="pdfLoadingText" style="color:#1A2340;font-family:Sarabun,sans-serif;font-size:16px;font-weight:600;"></div>
+      <div style="font-size:13px;color:#94A0BB;">กรุณารอสักครู่...</div>
+      <style>@keyframes spin{to{transform:rotate(360deg)}}</style>`;
+    document.body.appendChild(el);
+  }
+  el.style.display = show ? 'flex' : 'none';
+  const t = document.getElementById('pdfLoadingText');
+  if (t) t.textContent = text;
+}
+
+async function exportPDF(snapChecks, snapRemarks, snapNote, snapDay, snapMonth, snapYear) {
+  showLoading(true, 'กำลังสร้างรายงานประจำวัน...');
+  try {
+    const html = buildReportHTML('daily', snapChecks, snapRemarks, snapNote, snapDay, snapMonth, snapYear);
+    const craneId = document.getElementById('craneId').value || 'CRN';
+    const d = snapDay !== undefined ? snapDay : selectedDay;
+    const m = snapMonth !== undefined ? snapMonth : currentMonth;
+    const y = snapYear !== undefined ? snapYear : currentYear;
+    await renderHTMLtoPDF(html, `ตรวจสอบเครน_${craneId}_${d}-${m+1}-${y}.pdf`);
+  } finally {
+    showLoading(false);
+  }
+}
+
+async function exportMonthlyPDF(yr, mon) {
+  showLoading(true, 'กำลังสร้างรายงานประจำเดือน...');
+  try {
+    const y = yr !== undefined ? yr : currentYear;
+    const m = mon !== undefined ? mon : currentMonth;
+    const dept     = document.getElementById('dept').value || '-';
+    const craneId  = document.getElementById('craneId').value || '-';
+    const inspector= document.getElementById('inspector').value || '-';
+    const signInsp = document.getElementById('signInspector').value || '-';
+    const signAppr = document.getElementById('signApprover').value || '-';
+    const monthName = new Date(y, m, 1).toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+    const html = buildMonthlyHTML(dept, craneId, inspector, signInsp, signAppr, monthName, y, m);
+    const mStr = `${String(m+1).padStart(2,'0')}-${y}`;
+    await renderHTMLtoPDF(html, `รายงานเดือน_${craneId}_${mStr}.pdf`);
+  } finally {
+    showLoading(false);
+  }
+}
+
+// ===== HISTORY VIEWER =====
+function openHistory() {
+  pickerYear = new Date().getFullYear();
+  pickerSelectedMonth = null;
+  switchMainTab('history');
+  renderHistoryList();
+  document.getElementById('historyModal').classList.add('show');
+}
+function closeHistory() { document.getElementById('historyModal').classList.remove('show'); }
+
+function renderHistoryList(filter, preKeys) {
+  const container = document.getElementById('historyList');
+  let keys = preKeys || Object.keys(savedDays).sort((a,b) => b.localeCompare(a));
+  if (filter) keys = keys.filter(k => k.includes(filter));
+  if (keys.length === 0) {
+    container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:40px 0; font-size:14px;">${Object.keys(savedDays).length === 0 ? 'ยังไม่มีข้อมูลบันทึก<br><span style="font-size:12px;">กรอกและบันทึกการตรวจสอบก่อน</span>' : 'ไม่พบข้อมูล'}</div>`;
+    return;
+  }
+  container.innerHTML = keys.map(key => {
+    const data = savedDays[key];
+    const [y, mo, d] = key.split('-').map(Number);
+    const checks = data.checks || {};
+    const allV = Object.values(checks);
+    const okC   = allV.filter(v=>v==='ok').length;
+    const badC  = allV.filter(v=>v==='bad').length;
+    const pendC = allV.filter(v=>v===null).length;
+    const hasBad = badC > 0;
+    const isPend = !hasBad && pendC > 0;
+    const statusClr = hasBad ? 'var(--danger)' : isPend ? 'var(--warn)' : 'var(--ok)';
+    const statusBg  = hasBad ? 'var(--danger-lt)' : isPend ? 'var(--warn-lt)' : 'var(--ok-lt)';
+    const statusTxt = hasBad ? '⚠ ผิดปกติ' : isPend ? '⏳ ไม่ครบ' : '✓ ปกติ';
+    const badLabels = CHECKS.flatMap(s => s.items.filter(item=>checks[item.id]==='bad')
+      .map(item=>`<span style="font-size:11px;background:var(--danger-lt);color:var(--danger);padding:1px 7px;border-radius:10px;margin-right:4px;">✗ ${item.label}</span>`)).join('');
+    return `<div class="history-row" onclick="loadHistoryDay('${key}')">
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-weight:800; font-size:15px; color:var(--text);">${d}/${mo}/${y}</span>
+            <span style="font-size:11px; color:var(--text-muted);">(${new Date(y,mo-1,d).toLocaleDateString('th-TH',{weekday:'short'})})</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">
+            ✓ ปกติ ${okC} รายการ &nbsp;•&nbsp; ✗ ผิดปกติ ${badC} รายการ &nbsp;•&nbsp; — ไม่ตรวจ ${pendC} รายการ
+          </div>
+          ${hasBad ? `<div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:3px;">${badLabels}</div>` : ''}
+        </div>
+        <div style="display:flex; align-items:center; gap:7px; flex-shrink:0;">
+          <span style="font-size:12px; font-weight:700; color:${statusClr}; background:${statusBg}; padding:3px 11px; border-radius:20px; border:1px solid ${statusClr}40; white-space:nowrap;">${statusTxt}</span>
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:12px; min-width:36px;" title="ออก PDF วันนี้"
+            onclick="event.stopPropagation(); exportHistoryPDF('${key}')">📄</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function loadHistoryDay(key) {
+  const data = savedDays[key];
+  const [y, mo, d] = key.split('-').map(Number);
+  // Switch to that month/day
+  currentYear = y; currentMonth = mo - 1; selectedDay = d;
+  checkState  = { ...data.checks };
+  remarkState = { ...data.remarks };
+  document.getElementById('remarks').value = data.note || '';
+  if (data.dept)     document.getElementById('dept').value     = data.dept;
+  if (data.craneId)  document.getElementById('craneId').value  = data.craneId;
+  if (data.inspector)document.getElementById('inspector').value= data.inspector;
+  if (data.signInspector) document.getElementById('signInspector').value = data.signInspector;
+  if (data.signApprover)  document.getElementById('signApprover').value  = data.signApprover;
+  renderCalendar();
+  renderChecks();
+  updateSummary();
+  updateAlertBanner();
+  closeHistory();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function exportHistoryPDF(key) {
+  const data = savedDays[key];
+  const [y, mo, d] = key.split('-').map(Number);
+  await exportPDF(data.checks, data.remarks, data.note || '', d, mo-1, y);
+}
+
+
+// OLD exportPDF placeholder — replaced above
+function _OLD_exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+  const dept = document.getElementById('dept').value || '-';
+  const craneId = document.getElementById('craneId').value || '-';
+  const inspector = document.getElementById('inspector').value || '-';
+  const signInsp = document.getElementById('signInspector').value || '-';
+  const signAppr = document.getElementById('signApprover').value || '-';
+  const note = document.getElementById('remarks').value || '-';
+
+  // Load Thai font support via Unicode
+  doc.setFont('helvetica');
+  const dateStr = `${selectedDay}/${currentMonth+1}/${currentYear}`;
+
+  // Colors
+  const DARK = [15, 17, 23];
+  const ACCENT = [245, 166, 35];
+  const OK_C = [45, 206, 137];
+  const BAD_C = [232, 69, 60];
+  const GRAY = [107, 115, 153];
+
+  const W = 210, H = 297;
+  let y = 0;
+
+  // Header bar
+  doc.setFillColor(...DARK);
+  doc.rect(0, 0, W, 28, 'F');
+  doc.setFillColor(...ACCENT);
+  doc.rect(0, 28, W, 1.5, 'F');
+
+  doc.setFontSize(14);
+  doc.setTextColor(245, 166, 35);
+  doc.text('AAM', 14, 11);
+  doc.setFontSize(10);
+  doc.setTextColor(232, 234, 240);
+  doc.text('Crane Safety Inspection Report', 28, 8);
+  doc.setFontSize(8);
+  doc.setTextColor(...GRAY);
+  doc.text('FM-SF-032 | DAR NO.: SF-22-014', 28, 14);
+  doc.setFontSize(9);
+  doc.setTextColor(200, 200, 200);
+  doc.text(`Date: ${dateStr}`, W - 14, 8, { align: 'right' });
+  doc.text(`Crane ID: ${craneId}`, W - 14, 14, { align: 'right' });
+  doc.text(`Inspector: ${inspector}`, W - 14, 20, { align: 'right' });
+
+  y = 36;
+
+  // Dept row
+  doc.setFillColor(34, 38, 54);
+  doc.roundedRect(10, y, W - 20, 12, 2, 2, 'F');
+  doc.setFontSize(8);
+  doc.setTextColor(...GRAY);
+  doc.text('Dept / Section:', 14, y + 5);
+  doc.setTextColor(232, 234, 240);
+  doc.setFontSize(9);
+  doc.text(dept, 50, y + 5);
+  y += 17;
+
+  // Status summary
+  const allItems = Object.values(checkState);
+  const totalC = allItems.length;
+  const okC = allItems.filter(v => v === 'ok').length;
+  const badC = allItems.filter(v => v === 'bad').length;
+  const pendC = allItems.filter(v => v === null).length;
+  const hasBad = badC > 0;
+
+  // Status banner
+  if (hasBad) {
+    doc.setFillColor(232, 69, 60, 0.15);
+    doc.setFillColor(80, 20, 20);
+    doc.roundedRect(10, y, W - 20, 12, 2, 2, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(...BAD_C);
+    doc.text('WARNING: Abnormalities Found — Do NOT operate crane until resolved!', W / 2, y + 7, { align: 'center' });
+  } else {
+    doc.setFillColor(15, 50, 35);
+    doc.roundedRect(10, y, W - 20, 12, 2, 2, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(...OK_C);
+    doc.text(pendC > 0 ? 'Inspection Incomplete' : 'All Checks Passed — Safe to Operate', W / 2, y + 7, { align: 'center' });
+  }
+  y += 17;
+
+  // Summary boxes
+  const boxW = (W - 20 - 9) / 4;
+  const summaries = [
+    { label: 'Total Items', val: totalC, color: ACCENT },
+    { label: 'Normal', val: okC, color: OK_C },
+    { label: 'Abnormal', val: badC, color: BAD_C },
+    { label: 'Unchecked', val: pendC, color: GRAY },
+  ];
+  summaries.forEach((s, i) => {
+    const bx = 10 + i * (boxW + 3);
+    doc.setFillColor(34, 38, 54);
+    doc.roundedRect(bx, y, boxW, 18, 2, 2, 'F');
+    doc.setFontSize(16);
+    doc.setTextColor(...s.color);
+    doc.text(String(s.val), bx + boxW / 2, y + 10, { align: 'center' });
+    doc.setFontSize(7);
+    doc.setTextColor(...GRAY);
+    doc.text(s.label, bx + boxW / 2, y + 15, { align: 'center' });
+  });
+  y += 24;
+
+  // Check items table
+  doc.setFontSize(10);
+  doc.setTextColor(...ACCENT);
+  doc.text('Inspection Details', 14, y);
+  y += 6;
+
+  // Table header
+  doc.setFillColor(26, 29, 39);
+  doc.rect(10, y, W - 20, 7, 'F');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...GRAY);
+  doc.text('No.', 13, y + 4.5);
+  doc.text('Category / Item', 24, y + 4.5);
+  doc.text('Result', W - 30, y + 4.5);
+  y += 7;
+
+  CHECKS.forEach(section => {
+    section.items.forEach((item, idx) => {
+      const val = checkState[item.id];
+      const isBad = val === 'bad';
+      const rowH = isBad ? 14 : 10;
+
+      if (y + rowH > H - 30) {
+        doc.addPage();
+        y = 20;
+      }
+
+      doc.setFillColor(isBad ? 50 : 26, isBad ? 20 : 29, isBad ? 20 : 39);
+      doc.rect(10, y, W - 20, rowH, 'F');
+      if (isBad) {
+        doc.setFillColor(...BAD_C);
+        doc.rect(10, y, 2, rowH, 'F');
+      }
+
+      doc.setFontSize(7);
+      doc.setTextColor(...GRAY);
+      doc.text(item.id.toUpperCase(), 13, y + 5);
+
+      doc.setFontSize(8);
+      doc.setTextColor(200, 200, 200);
+      if (idx === 0) {
+        doc.setTextColor(...ACCENT);
+        doc.text(`${section.cat}`, 24, y + 5);
+        doc.setTextColor(200, 200, 200);
+        doc.text(`  - ${item.label}`, 24, y + 5);
+      } else {
+        doc.text(`  - ${item.label}`, 24, y + 5);
+      }
+
+      // Result
+      doc.setFontSize(8);
+      if (val === 'ok') {
+        doc.setTextColor(...OK_C);
+        doc.text('✓ Normal', W - 30, y + 5);
+      } else if (val === 'bad') {
+        doc.setTextColor(...BAD_C);
+        doc.text('✗ Abnormal', W - 30, y + 5);
+        if (remarkState[item.id]) {
+          doc.setFontSize(7);
+          doc.setTextColor(...GRAY);
+          doc.text(`  Note: ${remarkState[item.id]}`, 24, y + 11);
+        }
+      } else {
+        doc.setTextColor(...GRAY);
+        doc.text('— Not Checked', W - 30, y + 5);
+      }
+
+      y += rowH + 1;
+    });
+  });
+
+  y += 6;
+
+  // Abnormal summary
+  const badItems = [];
+  CHECKS.forEach(s => s.items.forEach(item => {
+    if (checkState[item.id] === 'bad') {
+      badItems.push({ cat: s.cat, label: item.label, remark: remarkState[item.id] || '' });
+    }
+  }));
+
+  if (badItems.length > 0) {
+    if (y > H - 60) { doc.addPage(); y = 20; }
+    doc.setFillColor(60, 20, 20);
+    doc.roundedRect(10, y, W - 20, 8, 2, 2, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(...BAD_C);
+    doc.text('Abnormal Items Summary', 14, y + 5.5);
+    y += 10;
+    badItems.forEach(b => {
+      if (y > H - 20) { doc.addPage(); y = 20; }
+      doc.setFillColor(45, 20, 20);
+      doc.roundedRect(10, y, W - 20, 11, 1, 1, 'F');
+      doc.setFontSize(8);
+      doc.setTextColor(...BAD_C);
+      doc.text(`✗ [${b.cat}] ${b.label}`, 14, y + 5);
+      if (b.remark) {
+        doc.setFontSize(7.5);
+        doc.setTextColor(...GRAY);
+        doc.text(`   ${b.remark}`, 14, y + 9);
+      }
+      y += 13;
+    });
+    y += 4;
+  }
+
+  // Remarks
+  if (note && note !== '-') {
+    if (y > H - 30) { doc.addPage(); y = 20; }
+    doc.setFillColor(34, 38, 54);
+    doc.roundedRect(10, y, W - 20, 20, 2, 2, 'F');
+    doc.setFontSize(8);
+    doc.setTextColor(...GRAY);
+    doc.text('Remarks / Notes:', 14, y + 6);
+    doc.setTextColor(200, 200, 200);
+    const lines = doc.splitTextToSize(note, W - 36);
+    doc.text(lines, 14, y + 12);
+    y += 24;
+  }
+
+  // Signatures
+  if (y > H - 30) { doc.addPage(); y = 20; }
+  const sigW = (W - 20 - 8) / 2;
+  ['Inspector / Reviewer', 'Approver / Supervisor'].forEach((lbl, i) => {
+    const bx = 10 + i * (sigW + 8);
+    doc.setFillColor(26, 29, 39);
+    doc.roundedRect(bx, y, sigW, 20, 2, 2, 'F');
+    doc.setFontSize(7);
+    doc.setTextColor(...GRAY);
+    doc.text(lbl, bx + sigW / 2, y + 6, { align: 'center' });
+    doc.setFontSize(9);
+    doc.setTextColor(232, 234, 240);
+    const sig = i === 0 ? signInsp : signAppr;
+    doc.text(sig, bx + sigW / 2, y + 14, { align: 'center' });
+    doc.setFillColor(...GRAY);
+    doc.rect(bx + 6, y + 17, sigW - 12, 0.4, 'F');
+  });
+
+  // Footer
+  doc.setFillColor(...DARK);
+  doc.rect(0, H - 10, W, 10, 'F');
+  doc.setFontSize(7);
+  doc.setTextColor(...GRAY);
+  doc.text('FM-SF-032 | DAR NO.: SF-22-014 | Effective Date: 25/10/2022 Rev.0', W / 2, H - 4, { align: 'center' });
+
+  doc.save(`CraneInspection_${craneId || 'CRN'}_${dateStr.replace(/\//g, '-')}.pdf`);
+}
+// END _OLD_exportPDF
+
+// ===== EMAIL =====
+function openEmailModal() {
+  updateEmailPreview();
+  document.getElementById('emailModal').classList.add('show');
+  document.getElementById('emailReportType').onchange = updateEmailPreview;
+}
+function closeEmailModal() { document.getElementById('emailModal').classList.remove('show'); }
+
+function updateEmailPreview() {
+  const type = document.getElementById('emailReportType').value;
+  const craneId = document.getElementById('craneId').value || 'N/A';
+  const dept = document.getElementById('dept').value || 'N/A';
+  const inspector = document.getElementById('inspector').value || 'N/A';
+  const dateStr = `${selectedDay}/${currentMonth+1}/${currentYear}`;
+  const monthName = new Date(currentYear, currentMonth, 1).toLocaleString('th-TH', { month: 'long', year: 'numeric' });
+
+  const allItems = Object.values(checkState);
+  const okC = allItems.filter(v => v === 'ok').length;
+  const badC = allItems.filter(v => v === 'bad').length;
+  const pendC = allItems.filter(v => v === null).length;
+
+  let badList = '';
+  CHECKS.forEach(s => s.items.forEach(item => {
+    if (checkState[item.id] === 'bad') {
+      badList += `\n  ⚠ [${s.cat}] ${item.label}`;
+      if (remarkState[item.id]) badList += ` — ${remarkState[item.id]}`;
+    }
+  }));
+
+  let subject, body;
+  if (type === 'daily') {
+    const status = badC > 0 ? '⚠️ พบรายการผิดปกติ' : pendC > 0 ? '⏳ ยังไม่ครบ' : '✅ ผ่านการตรวจสอบ';
+    subject = `[ตรวจสอบเครน] ${craneId} วันที่ ${dateStr} — ${status}`;
+    body = `เรียน ผู้รับผิดชอบ,
+
+รายงานการตรวจสอบความปลอดภัยสภาพรอก/เครน ประจำวันที่ ${dateStr}
+
+━━━━━━━━━━━━━━━━━━━━
+ข้อมูลการตรวจสอบ
+━━━━━━━━━━━━━━━━━━━━
+รหัสเครน  : ${craneId}
+ฝ่าย/แผนก : ${dept}
+ผู้ตรวจ   : ${inspector}
+วันที่     : ${dateStr}
+
+ผลการตรวจสอบ
+━━━━━━━━━━━━━━━━━━━━
+✓ ปกติ       : ${okC} รายการ
+✗ ผิดปกติ   : ${badC} รายการ
+— ยังไม่ตรวจ : ${pendC} รายการ
+${badC > 0 ? `\nรายการผิดปกติ:${badList}\n\n⛔ กรุณาดำเนินการแก้ไขก่อนใช้งานเครน` : badC === 0 && pendC === 0 ? '\n✅ เครนผ่านการตรวจสอบ สามารถใช้งานได้ตามปกติ' : ''}
+
+━━━━━━━━━━━━━━━━━━━━
+** กรุณาดูรายละเอียดเพิ่มเติมในไฟล์ PDF แนบ **
+
+ขอแสดงความนับถือ
+${inspector}
+FM-SF-032 | DAR NO.: SF-22-014`;
+  } else {
+    // Monthly summary
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    let inspectedDays = 0, abnormalDays = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = dayKey(currentYear, currentMonth, d);
+      if (savedDays[key]) {
+        inspectedDays++;
+        if (Object.values(savedDays[key].checks || {}).some(v => v === 'bad')) abnormalDays++;
+      }
+    }
+    subject = `[สรุปรายเดือน] ตรวจสอบเครน ${craneId} — ${monthName}`;
+    body = `เรียน ผู้รับผิดชอบ,
+
+รายงานสรุปการตรวจสอบความปลอดภัยสภาพรอก/เครน ประจำเดือน ${monthName}
+
+━━━━━━━━━━━━━━━━━━━━
+สรุปประจำเดือน
+━━━━━━━━━━━━━━━━━━━━
+รหัสเครน    : ${craneId}
+ฝ่าย/แผนก   : ${dept}
+เดือน        : ${monthName}
+
+📅 วันที่ตรวจสอบ  : ${inspectedDays} / ${daysInMonth} วัน
+⚠️  วันที่พบผิดปกติ : ${abnormalDays} วัน
+✅ วันที่ผ่านปกติ  : ${inspectedDays - abnormalDays} วัน
+
+━━━━━━━━━━━━━━━━━━━━
+** กรุณาดูรายละเอียดเพิ่มเติมในไฟล์ PDF แนบ **
+
+ขอแสดงความนับถือ
+${inspector}
+FM-SF-032 | DAR NO.: SF-22-014`;
+  }
+
+  document.getElementById('emailPreview').textContent =
+    `หัวข้อ: ${subject}\n\n${body}`;
+  // Store for send
+  window._emailSubject = subject;
+  window._emailBody = body;
+}
+
+async function sendEmail() {
+  const to = document.getElementById('emailTo').value;
+  const cc = document.getElementById('emailCc').value;
+  const type = document.getElementById('emailReportType').value;
+
+  // Export PDF first (async), then open mailto
+  closeEmailModal();
+  showLoading(true, 'กำลังสร้าง PDF...');
+  try {
+    if (type === 'monthly') {
+      await exportMonthlyPDF();
+    } else {
+      await exportPDF();
+    }
+  } finally {
+    showLoading(false);
+  }
+
+  // Build mailto
+  const subject = encodeURIComponent(window._emailSubject || 'รายงานตรวจสอบเครน');
+  const body = encodeURIComponent(window._emailBody || '');
+  const ccParam = cc ? `&cc=${encodeURIComponent(cc)}` : '';
+  const mailtoLink = `mailto:${encodeURIComponent(to)}?subject=${subject}${ccParam}&body=${body}`;
+
+  alert('✅ PDF ดาวน์โหลดแล้ว!\n\n📋 ขั้นตอนต่อไป:\n1. Email Client จะเปิดขึ้นอัตโนมัติ\n2. แนบไฟล์ PDF ที่ดาวน์โหลด\n3. กดส่ง Email');
+  window.location.href = mailtoLink;
+}
+
+// ===== INIT =====
+renderCalendar();
+renderChecks();
+updateSummary();
+</script>
+</body>
+</html>
